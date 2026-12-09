@@ -1,0 +1,30 @@
+{
+  "technical": [
+    "python", "java", "c++", "c#", "javascript", "typescript", "sql", "nosql", "r",
+    "html", "css", "react", "angular", "vue", "node.js", "django", "flask", "streamlit",
+    "fastapi", "spring boot", "pandas", "numpy", "scikit-learn", "tensorflow", "pytorch",
+    "keras", "matplotlib", "seaborn", "plotly", "tableau", "power bi", "excel",
+    "machine learning", "deep learning", "nlp", "natural language processing",
+    "computer vision", "data analysis", "data analytics", "data visualization",
+    "data engineering", "data science", "big data", "hadoop", "spark", "airflow",
+    "sqlite", "mysql", "postgresql", "mongodb", "firebase", "aws", "azure", "gcp",
+    "google cloud", "docker", "kubernetes", "git", "github", "gitlab", "ci/cd",
+    "jenkins", "linux", "bash", "shell scripting", "rest api", "graphql", "oop",
+    "object oriented programming", "agile", "scrum", "jira", "power automate",
+    "etl", "statistics", "probability", "a/b testing", "hypothesis testing",
+    "regression", "classification", "clustering", "time series", "lightgbm",
+    "xgboost", "random forest", "neural networks", "opencv", "selenium", "pytest"
+  ],
+  "soft": [
+    "communication", "teamwork", "leadership", "problem solving", "problem-solving",
+    "critical thinking", "time management", "adaptability", "collaboration",
+    "creativity", "presentation", "negotiation", "stakeholder management",
+    "project management", "attention to detail", "analytical thinking",
+    "decision making", "customer service", "sales", "public speaking"
+  ],
+  "sections": [
+    "education", "experience", "work experience", "professional experience",
+    "skills", "projects", "certifications", "achievements", "summary",
+    "objective", "contact", "internship", "publications", "awards"
+  ]
+}
