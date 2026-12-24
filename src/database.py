@@ -27,7 +27,6 @@ class DatabaseManager:
             conn.close()
 
     def _init_db(self) -> None:
-        """Create tables if they do not already exist."""
         with self._get_connection() as conn:
             cursor = conn.cursor()
             cursor.execute("""
@@ -54,8 +53,6 @@ class DatabaseManager:
                 )
             """)
 
-    # ---------------- User operations ----------------
-
     def create_user(self, username: str, email: str, password_hash: str, salt: str) -> Optional[int]:
         try:
             with self._get_connection() as conn:
@@ -75,8 +72,6 @@ class DatabaseManager:
             cursor.execute("SELECT * FROM users WHERE username = ?", (username,))
             row = cursor.fetchone()
             return dict(row) if row else None
-
-    # ---------------- Analysis history operations ----------------
 
     def save_analysis(self, user_id: int, resume_filename: str, ats_score: float,
                        jd_match_score: float, extracted_skills: str, missing_skills: str) -> int:
@@ -99,3 +94,12 @@ class DatabaseManager:
                 (user_id,)
             )
             return [dict(row) for row in cursor.fetchall()]
+
+    def delete_analysis(self, analysis_id: int, user_id: int) -> bool:
+        with self._get_connection() as conn:
+            cursor = conn.cursor()
+            cursor.execute(
+                "DELETE FROM analysis_history WHERE id = ? AND user_id = ?",
+                (analysis_id, user_id),
+            )
+            return cursor.rowcount > 0

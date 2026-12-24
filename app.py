@@ -1,16 +1,6 @@
 """
 app.py
 AI Resume Analyzer - Streamlit entry point.
-
-Features:
-- Authentication (register / login) backed by SQLite
-- Resume upload and PDF parsing
-- ATS friendliness scoring
-- Skill extraction
-- Job description (JD) matching
-- Actionable resume suggestions
-- Per-user analysis history
-- Switchable visual themes (Classic Ivory, Midnight Gold, Emerald Study)
 """
 
 from __future__ import annotations
@@ -26,6 +16,8 @@ import streamlit as st
 from src.ats_scorer import ATSScorer
 from src.auth import AuthManager
 from src.database import DatabaseManager
+from src.hr_interview_engine import HRInterviewEngine
+from src.interview_engine import InterviewEngine
 from src.jd_matcher import JDMatcher
 from src.resume_parser import ResumeParser
 from src.skill_extractor import SkillExtractor
@@ -150,7 +142,6 @@ h1, h2, h3, h4 { font-family: 'Playfair Display', Georgia, serif !important; col
 [data-testid="stCaptionContainer"] { color: var(--muted) !important; }
 [data-testid="stWidgetLabel"] p, label p { color: var(--ink) !important; font-weight: 600; font-size: 0.88rem; }
 
-/* ---------- Top bar ---------- */
 .brand { display: flex; align-items: center; gap: 0.8rem; padding: 0.2rem 0 0.6rem; }
 .brand-mark {
     width: 44px; height: 44px; border-radius: 12px; display: grid; place-items: center;
@@ -162,7 +153,6 @@ h1, h2, h3, h4 { font-family: 'Playfair Display', Georgia, serif !important; col
 .brand-sub { font-size: 0.78rem; color: var(--muted); letter-spacing: 0.04em; }
 .top-rule { height: 1px; background: linear-gradient(90deg, var(--accent), var(--line) 40%, transparent); margin: 0 0 1.4rem; }
 
-/* ---------- Hero ---------- */
 .hero {
     background: linear-gradient(135deg, var(--hero-a), var(--hero-b));
     border-radius: 18px; padding: 2.1rem 2.2rem; color: var(--hero-ink);
@@ -183,7 +173,6 @@ h1, h2, h3, h4 { font-family: 'Playfair Display', Georgia, serif !important; col
 .hero.compact { padding: 1.5rem 1.8rem; }
 .hero.compact .hero-title { font-size: 1.7rem; margin-bottom: 0.3rem; }
 
-/* ---------- Steps ---------- */
 .steps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 0.9rem; margin: 1.1rem 0 1.4rem; }
 .step {
     background: var(--surface); border: 1px solid var(--line); border-radius: 14px;
@@ -197,7 +186,6 @@ h1, h2, h3, h4 { font-family: 'Playfair Display', Georgia, serif !important; col
 .step-t { font-weight: 600; color: var(--ink); font-size: 0.92rem; }
 .step-d { color: var(--muted); font-size: 0.8rem; }
 
-/* ---------- Section title ---------- */
 .section-title {
     font-family: 'Playfair Display', Georgia, serif; font-size: 1.35rem; font-weight: 700; color: var(--ink);
     margin: 0.4rem 0 0.9rem; display: flex; align-items: center; gap: 0.6rem;
@@ -205,7 +193,6 @@ h1, h2, h3, h4 { font-family: 'Playfair Display', Georgia, serif !important; col
 .section-title::before { content: ""; width: 5px; height: 1.2em; border-radius: 3px; background: var(--accent); }
 .section-title small { font-family: 'Inter', sans-serif; font-size: 0.8rem; font-weight: 500; color: var(--muted); }
 
-/* ---------- Cards ---------- */
 .card {
     background: var(--surface); border: 1px solid var(--line); border-radius: 16px;
     padding: 1.2rem 1.3rem; box-shadow: var(--shadow); height: 100%;
@@ -235,7 +222,6 @@ h1, h2, h3, h4 { font-family: 'Playfair Display', Georgia, serif !important; col
 .stat-n { font-family: 'Playfair Display', serif; font-size: 1.5rem; font-weight: 700; color: var(--ink); line-height: 1.1; }
 .stat-l { font-size: 0.72rem; color: var(--muted); }
 
-/* ---------- Chips / rows / notices ---------- */
 .group-label { font-weight: 600; font-size: 0.88rem; color: var(--ink); margin: 0.3rem 0 0.4rem; }
 .chip-row { display: flex; flex-wrap: wrap; gap: 0.45rem; margin-bottom: 1.1rem; }
 .chip { font-size: 0.8rem; font-weight: 500; padding: 0.28rem 0.75rem; border-radius: 999px; border: 1px solid var(--line); background: var(--surface); color: var(--ink); }
@@ -257,7 +243,6 @@ h1, h2, h3, h4 { font-family: 'Playfair Display', Georgia, serif !important; col
 .suggestion .meta { display: flex; gap: 0.5rem; align-items: center; margin-bottom: 0.4rem; font-size: 0.72rem; color: var(--muted); letter-spacing: 0.06em; text-transform: uppercase; font-weight: 600; }
 .suggestion .body { color: var(--ink); line-height: 1.55; font-size: 0.94rem; }
 
-/* ---------- Sidebar ---------- */
 [data-testid="stSidebar"] { background: var(--side-bg); border-right: 1px solid rgba(255, 255, 255, 0.06); }
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"],
 [data-testid="stSidebar"] [data-testid="stMarkdownContainer"] p { color: var(--side-ink); }
@@ -268,12 +253,11 @@ h1, h2, h3, h4 { font-family: 'Playfair Display', Georgia, serif !important; col
 .avatar { width: 42px; height: 42px; border-radius: 50%; display: grid; place-items: center; background: var(--accent); color: #14213d; font-weight: 700; font-family: 'Playfair Display', serif; font-size: 1.1rem; }
 .user-name { font-weight: 600; color: var(--side-ink); }
 .user-role { font-size: 0.74rem; opacity: 0.65; color: var(--side-ink); }
-.history-item { border-left: 2px solid var(--accent); padding: 0.1rem 0 0.1rem 0.75rem; margin-bottom: 0.85rem; line-height: 1.4; }
+.history-item { border-left: 2px solid var(--accent); padding: 0.1rem 0 0.1rem 0.75rem; margin-bottom: 0.5rem; line-height: 1.4; }
 .history-item .name { font-size: 0.88rem; font-weight: 600; color: var(--side-ink); word-break: break-all; }
 .history-item .scores { font-size: 0.76rem; color: var(--side-ink); opacity: 0.85; }
 .history-item .time { font-size: 0.7rem; color: var(--side-ink); opacity: 0.55; }
 
-/* ---------- Buttons ---------- */
 button[data-testid^="stBaseButton"], .stButton > button, .stFormSubmitButton > button {
     background: var(--surface); color: var(--ink); border: 1px solid var(--line);
     border-radius: 10px; font-weight: 600; letter-spacing: 0.02em; transition: all 0.15s ease;
@@ -288,9 +272,12 @@ button[data-testid="stBaseButton-primary"]:hover, button[data-testid="stBaseButt
 button:disabled { opacity: 0.45 !important; transform: none !important; box-shadow: none !important; }
 [data-testid="stSidebar"] button[data-testid^="stBaseButton"], [data-testid="stSidebar"] .stButton > button {
     background: transparent; color: var(--side-ink); border: 1px solid var(--accent);
+    padding: 0.1rem 0.45rem !important;
+    min-height: 1.75rem !important;
+    font-size: 0.85rem !important;
+    border-radius: 8px !important;
 }
 
-/* ---------- Tabs ---------- */
 .stTabs [data-baseweb="tab-list"] { gap: 0.3rem; border-bottom: 1px solid var(--line); }
 .stTabs [data-baseweb="tab"] { padding: 0.65rem 1.05rem; background: transparent; }
 .stTabs [data-baseweb="tab"] p { color: var(--muted) !important; font-weight: 600; }
@@ -298,7 +285,6 @@ button:disabled { opacity: 0.45 !important; transform: none !important; box-shad
 .stTabs [data-baseweb="tab-highlight"] { background: var(--accent); height: 3px; }
 .stTabs [data-baseweb="tab-border"] { background: var(--line); }
 
-/* ---------- Inputs ---------- */
 [data-testid="stForm"], [data-testid="stVerticalBlockBorderWrapper"] {
     background: var(--surface); border: 1px solid var(--line) !important; border-radius: 16px; box-shadow: var(--shadow);
 }
@@ -321,7 +307,6 @@ button:disabled { opacity: 0.45 !important; transform: none !important; box-shad
 .stSpinner, .stSpinner * { color: var(--ink) !important; }
 [data-testid="stAlert"] { border-radius: 12px; }
 
-/* ---------- Footer ---------- */
 .app-footer { margin-top: 3rem; padding-top: 1rem; border-top: 1px solid var(--line); text-align: center; font-size: 0.76rem; color: var(--muted); letter-spacing: 0.05em; }
 
 @media (max-width: 760px) {
@@ -347,13 +332,8 @@ def _on_theme_change() -> None:
     st.session_state.theme = st.session_state["theme_picker"]
 
 
-# ----------------------------------------------------------------------------
-# Services & session
-# ----------------------------------------------------------------------------
-
 @st.cache_resource
 def get_services() -> dict[str, Any]:
-    """Create long-lived service objects once per server process."""
     db = DatabaseManager(str(DB_PATH))
     skill_extractor = SkillExtractor(str(SKILLS_PATH))
     return {
@@ -364,6 +344,8 @@ def get_services() -> dict[str, Any]:
         "scorer": ATSScorer(),
         "matcher": JDMatcher(skill_extractor),
         "suggester": SuggestionEngine(),
+        "interviewer": InterviewEngine(),
+        "hr_interviewer": HRInterviewEngine(),
     }
 
 
@@ -379,16 +361,11 @@ def logout() -> None:
     st.session_state.analysis = None
 
 
-# ----------------------------------------------------------------------------
-# HTML helpers (all user-derived text is escaped)
-# ----------------------------------------------------------------------------
-
 def esc(value: Any) -> str:
     return html.escape(str(value))
 
 
 def md(markup: str) -> None:
-    """Render raw HTML; lines are stripped so Markdown never treats them as code blocks."""
     flat = "".join(line.strip() for line in markup.strip().splitlines())
     st.markdown(flat, unsafe_allow_html=True)
 
@@ -426,7 +403,6 @@ def render_top_bar() -> None:
 
 
 def grade_for(pct: float) -> tuple[str, str, str]:
-    """Return (label, css class, short note) for a 0-100 score."""
     if pct >= 80:
         return "Excellent", "good", "Strong result. Only minor polishing is needed."
     if pct >= 60:
@@ -513,13 +489,8 @@ def render_suggestion(suggestion: dict[str, Any]) -> None:
     )
 
 
-# ----------------------------------------------------------------------------
-# Pages
-# ----------------------------------------------------------------------------
-
 def render_auth_page(auth: AuthManager) -> None:
     render_top_bar()
-
     left, right = st.columns([1.15, 1], gap="large")
     with left:
         md(
@@ -588,33 +559,37 @@ def render_sidebar(services: dict[str, Any]) -> None:
         history = services["db"].get_history_for_user(user["id"])
         if not history:
             st.caption("No analyses yet.")
+
         for record in history[:HISTORY_LIMIT]:
             when = str(record["created_at"])[:16].replace("T", " ")
             jd_score = record["jd_match_score"] if record["jd_match_score"] is not None else "-"
-            md(
-                f"""
-                <div class="history-item">
-                    <div class="name">{esc(record["resume_filename"])}</div>
-                    <div class="scores">ATS {esc(record["ats_score"])} &middot; JD {esc(jd_score)}</div>
-                    <div class="time">{esc(when)}</div>
-                </div>
-                """
-            )
+
+            col_item, col_del = st.columns([0.82, 0.18], vertical_alignment="center")
+            with col_item:
+                md(
+                    f"""
+                    <div class="history-item">
+                        <div class="name">{esc(record["resume_filename"])}</div>
+                        <div class="scores">ATS {esc(record["ats_score"])} &middot; JD {esc(jd_score)}</div>
+                        <div class="time">{esc(when)}</div>
+                    </div>
+                    """
+                )
+            with col_del:
+                if st.button("🗑️", key=f"delete_{record['id']}", help="Delete this analysis"):
+                    services["db"].delete_analysis(record["id"], user["id"])
+                    st.rerun()
 
 
 def run_analysis(services: dict[str, Any], resume_file, jd_text: str) -> dict[str, Any]:
     parsed_resume = services["parser"].parse(resume_file)
     raw_text = parsed_resume["raw_text"]
-
     extracted_skills = services["skill_extractor"].extract_skills(raw_text)
     ats_result = services["scorer"].score(parsed_resume, extracted_skills)
-
     jd_result = None
     if jd_text and jd_text.strip():
         jd_result = services["matcher"].match(raw_text, jd_text)
-
     suggestions = services["suggester"].generate(ats_result, jd_result, raw_text)
-
     return {
         "parsed_resume": parsed_resume,
         "extracted_skills": extracted_skills,
@@ -637,7 +612,7 @@ def persist_analysis(services: dict[str, Any], result: dict[str, Any]) -> None:
     )
 
 
-def render_results(analysis: dict[str, Any]) -> None:
+def render_results(analysis: dict[str, Any], services: dict[str, Any]) -> None:
     ats_result = analysis["ats_result"]
     jd_result = analysis["jd_result"]
     skills = analysis["extracted_skills"]
@@ -668,8 +643,8 @@ def render_results(analysis: dict[str, Any]) -> None:
         )
 
     st.write("")
-    tab_breakdown, tab_skills, tab_jd, tab_suggestions = st.tabs(
-        ["ATS Breakdown", "Skills Inventory", "Job Match", "Recommendations"]
+    tab_breakdown, tab_skills, tab_jd, tab_suggestions, tab_interview, tab_hr = st.tabs(
+        ["ATS Breakdown", "Skills Inventory", "Job Match", "Recommendations", "Technical Round", "AI HR Interview"]
     )
 
     with tab_breakdown:
@@ -706,6 +681,256 @@ def render_results(analysis: dict[str, Any]) -> None:
                 render_suggestion(suggestion)
         else:
             st.caption("No recommendations. Your resume looks solid.")
+
+    # ---------------- TECHNICAL ROUND (CODE ONLY: DSA + SQL) ----------------
+    with tab_interview:
+        st.markdown("#### Technical Round - Code Questions (DSA + SQL)")
+        st.caption("Only code-based questions: predict the output of DSA and SQL snippets.")
+
+        from src.interview_engine import InterviewEngine
+        engine = InterviewEngine()
+
+        sets = engine.build_sets()
+
+        if not sets:
+            st.info("No code questions available.")
+        else:
+            set_names = [s["name"] for s in sets]
+            chosen_set_name = st.selectbox("Choose a set", set_names, key="code_set_selector")
+            chosen_set = next(s for s in sets if s["name"] == chosen_set_name)
+            questions = chosen_set["questions"]
+
+            st.markdown(f"**{chosen_set_name}** &middot; {len(questions)} code questions")
+            st.write("")
+
+            with st.form(key=f"code_form_{chosen_set_name}"):
+                answers: dict[str, int] = {}
+                for idx, q in enumerate(questions, 1):
+                    st.markdown(f"**Q{idx}. [{q['skill']} - Code Output]**")
+                    st.markdown(q["question"])
+                    choice = st.radio(
+                        "Choose your answer:",
+                        options=list(range(len(q["options"]))),
+                        format_func=lambda i, opts=q["options"]: opts[i],
+                        index=None,
+                        key=f"code_{chosen_set_name}_{q['id']}",
+                        label_visibility="collapsed",
+                    )
+                    answers[q["id"]] = choice
+                    st.write("")
+
+                submitted = st.form_submit_button("Submit answers", type="primary", use_container_width=True)
+
+            if submitted:
+                total = len(questions)
+                correct = 0
+                for q in questions:
+                    if answers.get(q["id"]) == q["answer"]:
+                        correct += 1
+                score_pct = (correct / total) * 100 if total else 0
+                st.success(f"Score: **{correct} / {total}** ({score_pct:.0f}%)")
+
+                st.markdown("#### Review")
+                for idx, q in enumerate(questions, 1):
+                    user_choice = answers.get(q["id"])
+                    is_correct = user_choice == q["answer"]
+                    badge = "✅" if is_correct else "❌"
+                    correct_opt = q["options"][q["answer"]]
+                    user_opt = q["options"][user_choice] if user_choice is not None else "Not answered"
+                    st.markdown(f"**{badge} Q{idx}. {q['skill']}**")
+                    st.markdown(q["question"])
+                    st.caption(f"Your answer: {user_opt}  |  Correct answer: {correct_opt}")
+                    st.write("")
+
+    # ---------------- AI HR INTERVIEW (VOICE BASED - WORKING) ----------------
+    with tab_hr:
+        import streamlit.components.v1 as components
+
+        st.markdown("#### AI HR Interview (Voice Based)")
+        st.caption("AI HR will speak the question, and you can answer using your voice or by typing.")
+
+        # AI HR photo
+        col_avatar, col_info = st.columns([0.25, 0.75], vertical_alignment="center")
+        with col_avatar:
+            st.markdown(
+                """
+                <div style="display:flex; justify-content:center;">
+                    <img src="https://cdn-icons-png.flaticon.com/512/4140/4140048.png"
+                         style="width:120px; height:120px; border-radius:50%;
+                                border:4px solid var(--accent); box-shadow:var(--shadow);" />
+                </div>
+                """,
+                unsafe_allow_html=True,
+            )
+        with col_info:
+            st.markdown("**AI HR Manager**")
+            st.caption("I will speak each question. Use the mic to answer or type below.")
+
+        st.divider()
+
+        if "hr_index" not in st.session_state:
+            st.session_state.hr_index = 0
+        if "hr_results" not in st.session_state:
+            st.session_state.hr_results = []
+        if "hr_started" not in st.session_state:
+            st.session_state.hr_started = False
+
+        hr_engine = services["hr_interviewer"]
+        hr_questions = hr_engine.get_questions(skills.get("technical", []))
+
+        if not st.session_state.hr_started:
+            if st.button("🎤 Start AI HR Interview", type="primary"):
+                st.session_state.hr_started = True
+                st.session_state.hr_index = 0
+                st.session_state.hr_results = []
+                st.rerun()
+        else:
+            idx = st.session_state.hr_index
+            if idx < len(hr_questions):
+                q = hr_questions[idx]
+                st.markdown(f"**Question {idx + 1} of {len(hr_questions)}**")
+                st.info(q["question"])
+
+                # -------- VOICE: Text-to-Speech (AI HR bolta hai) --------
+                tts_html = f"""
+                <div style="text-align:center; margin: 8px 0;">
+                    <button onclick="speakQuestion()"
+                            style="padding:10px 20px;border-radius:10px;border:1px solid #d4b06a;
+                                   background:#161d30;color:#d4b06a;font-weight:600;cursor:pointer;">
+                        🔊 Play Question (AI HR Voice)
+                    </button>
+                </div>
+                <script>
+                    function speakQuestion() {{
+                        const synth = window.speechSynthesis;
+                        synth.cancel();
+                        const utter = new SpeechSynthesisUtterance({q['question']!r});
+                        utter.lang = 'en-US';
+                        utter.rate = 0.95;
+                        synth.speak(utter);
+                    }}
+                    // Auto-speak on load (may be blocked by browser; button always works)
+                    setTimeout(speakQuestion, 400);
+                </script>
+                """
+                components.html(tts_html, height=70)
+
+                # -------- VOICE: Speech-to-Text (User bolta hai) --------
+                stt_html = """
+                <div style="text-align:center; margin: 6px 0;">
+                    <button id="micBtn" onclick="startListening()"
+                            style="padding:10px 20px;border-radius:10px;border:1px solid #d4b06a;
+                                   background:#161d30;color:#d4b06a;font-weight:600;cursor:pointer;">
+                        🎙️ Start Speaking
+                    </button>
+                    <div id="status" style="color:#d4b06a;font-size:0.85rem;margin-top:6px;"></div>
+                    <textarea id="transcript" placeholder="Your spoken answer will appear here..."
+                              style="width:100%;height:80px;margin-top:6px;border-radius:10px;
+                                     border:1px solid #2a3550;background:#1b2438;color:#ebe8df;padding:8px;"></textarea>
+                </div>
+                <script>
+                    let recognition = null;
+                    function startListening() {
+                        const status = document.getElementById('status');
+                        const transcriptBox = document.getElementById('transcript');
+                        const micBtn = document.getElementById('micBtn');
+
+                        if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
+                            status.textContent = "❌ Speech recognition not supported in this browser. Use Chrome/Edge.";
+                            return;
+                        }
+                        recognition = new (window.SpeechRecognition || window.webkitSpeechRecognition)();
+                        recognition.lang = 'en-US';
+                        recognition.interimResults = true;
+                        recognition.continuous = false;
+
+                        recognition.onstart = () => {
+                            micBtn.textContent = "🔴 Listening...";
+                            status.textContent = "Speak now...";
+                        };
+                        recognition.onresult = (event) => {
+                            let finalText = '';
+                            for (let i = event.resultIndex; i < event.results.length; i++) {
+                                finalText += event.results[i][0].transcript;
+                            }
+                            transcriptBox.value = finalText;
+                        };
+                        recognition.onerror = (e) => {
+                            status.textContent = "Error: " + e.error;
+                            micBtn.textContent = "🎙️ Start Speaking";
+                        };
+                        recognition.onend = () => {
+                            micBtn.textContent = "🎙️ Start Speaking";
+                            status.textContent = "✅ Done. Copy your answer below and submit.";
+                        };
+                        recognition.start();
+                    }
+                </script>
+                """
+                components.html(stt_html, height=230)
+
+                st.caption("👉 Copy the transcript from above box and paste it below (or type directly), then submit.")
+
+                with st.form(key=f"hr_form_{q['id']}"):
+                    answer = st.text_area(
+                        "Your answer (paste spoken text or type):",
+                        height=120,
+                        key=f"hr_answer_{q['id']}",
+                    )
+                    submitted = st.form_submit_button("Submit answer", type="primary", use_container_width=True)
+
+                if submitted:
+                    evaluation = hr_engine.evaluate_answer(q, answer)
+                    st.session_state.hr_results.append({
+                        "question": q["question"],
+                        "answer": answer,
+                        "score": evaluation["score"],
+                        "feedback": evaluation["feedback"],
+                        "matched_keywords": evaluation.get("matched_keywords", []),
+                        "wrong_points": evaluation.get("wrong_points", []),
+                        "ideal": evaluation.get("ideal", ""),
+                    })
+                    st.session_state.hr_index += 1
+                    st.rerun()
+
+            else:
+                # -------- FINAL RATING --------
+                st.success("🎉 AI HR Interview completed!")
+
+                rating = hr_engine.final_rating(st.session_state.hr_results)
+                avg = rating["average"]
+                stars = rating["stars"]
+                good = rating["good"]
+                bad = rating["bad"]
+                total_q = rating["total_questions"]
+
+                st.markdown("### Overall Rating")
+                star_str = "⭐" * stars + "☆" * (5 - stars)
+                st.markdown(f"<div style='font-size:2.2rem'>{star_str}</div>", unsafe_allow_html=True)
+                st.metric("Average Score", f"{avg}/100")
+                st.metric("Good Answers", f"{good}/{total_q}")
+                st.metric("Wrong / Weak Answers", f"{bad}/{total_q}")
+
+                st.write("---")
+                st.markdown("#### Detailed Review")
+                for i, res in enumerate(st.session_state.hr_results, 1):
+                    st.markdown(f"**Q{i}. {res['question']}**")
+                    st.markdown(f"*Your answer:* {res['answer']}")
+                    st.markdown(f"*Score:* **{res['score']}/100**")
+                    st.markdown(f"*Feedback:* {res['feedback']}")
+                    if res.get("matched_keywords"):
+                        st.caption(f"Matched keywords: {', '.join(res['matched_keywords'])}")
+                    if res.get("wrong_points"):
+                        st.caption(f"Missing points: {', '.join(res['wrong_points'])}")
+                    if res.get("ideal"):
+                        st.caption(f"Ideal answer hint: {res['ideal']}")
+                    st.write("---")
+
+                if st.button("Restart Interview", type="primary"):
+                    st.session_state.hr_started = False
+                    st.session_state.hr_index = 0
+                    st.session_state.hr_results = []
+                    st.rerun()
 
     st.write("")
     st.caption("PDF report export is temporarily unavailable.")
@@ -752,7 +977,7 @@ def render_dashboard(services: dict[str, Any]) -> None:
                 result = run_analysis(services, resume_file, jd_text)
                 st.session_state.analysis = result
                 persist_analysis(services, result)
-        except Exception:  # noqa: BLE001 - show a friendly message, keep the trace in logs
+        except Exception:
             logger.exception("Resume analysis failed")
             st.session_state.analysis = None
             st.error(
@@ -767,16 +992,12 @@ def render_dashboard(services: dict[str, Any]) -> None:
         return
 
     st.write("")
-    render_results(analysis)
+    render_results(analysis, services)
 
 
 def render_footer() -> None:
     md(f'<div class="app-footer">{esc(APP_NAME)} &middot; Built with Streamlit</div>')
 
-
-# ----------------------------------------------------------------------------
-# Entry point
-# ----------------------------------------------------------------------------
 
 def main() -> None:
     init_session_state()
